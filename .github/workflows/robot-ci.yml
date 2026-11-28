@@ -31,6 +31,7 @@ jobs:
         run: >-
           cmake -S . -B build/ci -DCMAKE_BUILD_TYPE=Debug
           -DCMAKE_CXX_COMPILER=clang++
+          -DROBOT_PX4_SITL=ON
           -DROBOT_SANITIZERS=${{ matrix.sanitizers }}
       - name: Build
         run: cmake --build build/ci --parallel

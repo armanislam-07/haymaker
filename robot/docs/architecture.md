@@ -169,3 +169,11 @@ expiry over a further 500 ms. Fault exits test dispatch inhibition and
 point-mass braking. They can end airborne. Takeoff and landing are specific
 to the simulation, and the fixture supplies neither an airborne emergency
 landing policy nor a physical flight adapter.
+
+## Milestone 8 PX4 boundary
+
+The optional PX4 SITL adapter implements the flight-control interface over
+MAVLink UDP loopback. The adapter owns frame conversion and transport
+freshness. The autonomy stack retains route and trajectory ownership. The
+standalone fixture exercises the interface with simulator-local telemetry
+and bounded velocity setpoints. See the [SITL checks](testing/px4_sitl.md).
