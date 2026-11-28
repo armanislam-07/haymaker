@@ -1,0 +1,39 @@
+name: Embedded autonomy
+
+on:
+  push:
+    branches: [develop]
+    paths: ['robot/**', '.github/workflows/robot-ci.yml']
+  pull_request:
+    paths: ['robot/**', '.github/workflows/robot-ci.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            sanitizers: 'ON'
+          - runner: ubuntu-22.04-arm
+            sanitizers: 'OFF'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: robot
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Configure
+        run: >-
+          cmake -S . -B build/ci -DCMAKE_BUILD_TYPE=Debug
+          -DCMAKE_CXX_COMPILER=clang++
+          -DROBOT_PX4_SITL=ON
+          -DROBOT_SANITIZERS=${{ matrix.sanitizers }}
+      - name: Build
+        run: cmake --build build/ci --parallel
+      - name: Test
+        run: ctest --test-dir build/ci --output-on-failure --no-tests=error
