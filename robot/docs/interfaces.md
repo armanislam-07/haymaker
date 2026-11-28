@@ -47,3 +47,32 @@ cancellation or fault is an orchestration outcome and requires a future executor
 supervisor to implement physical fallback. The mock stores telemetry and the last accepted
 command without modeling motion. An adapter's timeout must be treated as an ambiguous
 acknowledgment. Transport retry policy and hardware readiness remain open.
+
+## Milestone 6 scan handoff and diagnostics
+
+`ScanHandoff` accepts a sensor-frame inspection cloud and an associated
+healthy ENU pose with a configurable timestamp skew limit. It preserves the
+monotonic capture time, source sequence, mission, scan and calibration IDs,
+and optional UTC capture time. The acquisition producer keeps ownership of its
+input. Successful submission copies into preallocated slots for delivery through
+`IAIScanConsumer` as a borrowed, immutable record. The callback must release its
+view on return. A consumer that needs longer retention owns its copies and
+their memory budget.
+
+The handoff has one producer and one worker. Capacity includes an in-flight
+callback. At capacity, the producer drops the newest valid submission and
+increments a counter. Invalid inputs and callback exceptions have separate
+counters. Live counters are individually atomic. Read them after close to
+reconcile final totals. Submission scans and copies at most the configured
+number of points, so it belongs on the acquisition side. The worker sleeps
+for 1 ms when idle. The lifecycle owner stops the producer, then closes the
+handoff to drain and join. Shutdown waits for callbacks to return, so it runs
+outside the control loop. The consumer must outlive the handoff.
+
+`IDiagnosticSink` accepts fixed-size events with a timestamp, mission ID,
+component, severity and reason code. `DiagnosticBuffer` has one producer
+and one independent reader. It drops the newest event on overflow, reports
+drops, and performs no allocation or I/O when emitting. Queue construction
+allocates capacity plus one sentinel slot. The handoff reserves up to its
+configured point limit in each of those slots. Mission wiring, production
+diagnostic export and AI inference remain separate from these interfaces.
