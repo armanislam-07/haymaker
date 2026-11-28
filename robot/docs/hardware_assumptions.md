@@ -31,3 +31,9 @@ fixture acceptance criteria.
 scan age limit and exact pose timestamp matching. The free-space prior is
 synthetic. Actual beam coverage, pose association error and clearing policy
 require sensor and environment evidence.
+
+**ASSUMED for Milestone 7 simulation.** The property fixture uses 1 m cells,
+0.1 m horizontal clearance and a 1 m inspection plane. LiDAR reports scripted
+point returns from known obstacle centers without range noise or occlusion.
+The simulator uses a single 20 ms clock, synthetic battery and link faults,
+and an explicit geofence estimate fault. No random seed is needed.

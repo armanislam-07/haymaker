@@ -147,3 +147,25 @@ produces no replacement. Replanning uses the existing A* and does not run in the
 motion tick. The test fixture scripts LiDAR returns and uses the point-mass model
 for braking and tracking. Stopping distance, motion between samples, sensor
 coverage and transport timing require separate evidence.
+
+## Milestone 7 integrated inspection scenario
+
+Run `build/host/robot_inspection_sim` after the host build. The scenario API
+takes an ordered list of inspection cells and dwell times. The default route
+visits three cells around a square house in a 9 m by 9 m property. A fixed-step
+simulation starts on the ground, ascends in the home column, follows A* paths
+at 1 m altitude, starts dwell on the tick after arrival, acquires timestamped scans when dwell expires, returns along a
+validated path and descends at home. The mock inspection consumer receives
+scans via the asynchronous handoff. The simulator forwards horizontal and
+vertical commands through one sequence counter to the point mass.
+
+A scripted obstacle appears 280 ms after initial tracking starts. The scenario
+polls mapping and checks mission state on each 20 ms tick. It inhibits the
+superseded trajectory and retries a replacement only within the existing
+start and speed tolerances. The fixture audits sampled horizontal clearance
+against the fence and occupied squares independently of the planner. A failed
+route or a health fault ends the mission and the simulator observes setpoint
+expiry over a further 500 ms. Fault exits test dispatch inhibition and
+point-mass braking. They can end airborne. Takeoff and landing are specific
+to the simulation, and the fixture supplies neither an airborne emergency
+landing policy nor a physical flight adapter.
