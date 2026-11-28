@@ -14,4 +14,4 @@ class LidarConvert{
     void task2(void){
         return;
     }
-}
+};
