@@ -25,3 +25,9 @@ reported as full for the lifetime of the simulation. No random inputs are used.
 uses a 0.12 s vehicle response constant, and tracks references limited to
 0.8 m/s, 1 m/s² and 3 m/s³. The 0.025 m and 0.025 m/s arrival tolerances are
 fixture acceptance criteria.
+
+**ASSUMED for Milestone 5 simulation.** The reference LiDAR fixture uses a
+0.25 m inspection half-band, a 0.05–10 m synthetic return range, a 30 ms
+scan age limit and exact pose timestamp matching. The free-space prior is
+synthetic. Actual beam coverage, pose association error and clearing policy
+require sensor and environment evidence.

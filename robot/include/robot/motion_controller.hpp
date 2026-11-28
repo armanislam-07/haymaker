@@ -21,7 +21,7 @@ struct MotionConfig {
 
 enum class MotionStatus {
     idle, tracking, arrived, invalid_pose, invalid_flight_status, stale_map,
-    infeasible_join, timing_fault, tracking_error, command_failed
+    inhibited, infeasible_join, timing_fault, tracking_error, command_failed
 };
 
 class MotionController {
@@ -33,6 +33,7 @@ public:
     MotionController& operator=(const MotionController&) = delete;
 
     bool start(Trajectory trajectory);
+    MotionStatus inhibit() noexcept;
     MotionStatus tick(std::uint64_t current_map_revision) noexcept;
     MotionStatus status() const noexcept { return status_; }
 
@@ -47,6 +48,7 @@ private:
     std::optional<Trajectory> trajectory_;
     Milliseconds started_at_{};
     Milliseconds last_tick_{};
+    Milliseconds command_expires_at_{};
     std::uint64_t sequence_{};
     Vector3 last_command_{};
     MotionStatus status_{MotionStatus::idle};

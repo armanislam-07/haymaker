@@ -62,17 +62,23 @@ bool MotionController::flight_ready(Milliseconds now) const noexcept
 
 bool MotionController::start(Trajectory trajectory)
 {
-    if (status_ != MotionStatus::idle && status_ != MotionStatus::arrived) {
+    const bool replacement = status_ == MotionStatus::inhibited || status_ == MotionStatus::stale_map;
+    if (status_ != MotionStatus::idle && status_ != MotionStatus::arrived && !replacement) {
         return false;
     }
     const auto now = clock_.now();
-    if (status_ == MotionStatus::arrived && now < last_tick_) {
+    if (status_ != MotionStatus::idle && now < last_tick_) {
         status_ = MotionStatus::timing_fault;
+        return false;
+    }
+    if (replacement && now < command_expires_at_) {
         return false;
     }
     const auto pose = pose_at(now);
     if (!pose) {
-        status_ = MotionStatus::invalid_pose;
+        if (!replacement) {
+            status_ = MotionStatus::invalid_pose;
+        }
         return false;
     }
     const auto initial = trajectory.sample(0);
@@ -80,13 +86,26 @@ bool MotionController::start(Trajectory trajectory)
         norm(subtract(initial->position_m, pose->position_m)) >
             std::min(config_.arrival_position_m, trajectory.tracking_radius_m()) ||
         norm(pose->velocity_mps) > config_.arrival_speed_mps) {
-        status_ = MotionStatus::infeasible_join;
+        if (!replacement) {
+            status_ = MotionStatus::infeasible_join;
+        }
         return false;
+    }
+    if (replacement) {
+        last_command_ = {};
     }
     trajectory_ = std::move(trajectory);
     started_at_ = last_tick_ = now;
     status_ = MotionStatus::tracking;
     return true;
+}
+
+MotionStatus MotionController::inhibit() noexcept
+{
+    if (status_ == MotionStatus::tracking) {
+        status_ = MotionStatus::inhibited;
+    }
+    return status_;
 }
 
 MotionStatus MotionController::tick(std::uint64_t current_map_revision) noexcept
@@ -145,6 +164,7 @@ MotionStatus MotionController::tick(std::uint64_t current_map_revision) noexcept
         return status_ = MotionStatus::command_failed;
     }
     last_command_ = command;
+    command_expires_at_ = now + config_.command_ttl;
     last_tick_ = now;
     return status_;
 }

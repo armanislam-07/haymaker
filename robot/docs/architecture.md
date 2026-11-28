@@ -119,3 +119,31 @@ according to their TTL and this milestone supplies no independent fallback.
 The controller requires serialized calls and exclusive ownership of its
 flight setpoint sequence. Hardware-specific timing, yaw response and recovery
 remain unvalidated.
+
+## Milestone 5 LiDAR mapping and replanning
+
+The LiDAR pipeline transforms each finite, in-range return into ENU using the
+sensor extrinsics and a healthy pose whose timestamp is within the configured
+capture skew. The input uses one pose per scan and does not de-skew individual
+points. A valid cloud must be nonempty and meet the point-count, frame, capture
+age and sequence checks. An invalid return rejects the whole cloud. Scan silence
+expires the snapshot according to capture time. Disconnection, invalid scans and
+invalid pose association inhibit navigation immediately when observed.
+
+Within the configured vertical band around inspection altitude, transformed hits
+mark intersected grid squares occupied. The optional horizontal hit margin
+expands each point to a square, and a hit on an exact grid edge marks both cells.
+The grid then reapplies obstacle and fence inflation. The static prior is the
+only source of free-space evidence. Sparse returns do not certify clear space.
+Unknown cells remain blocked, and accumulated hits persist for the map session.
+New occupancy increments the map revision. Repeated observations keep the same
+revision and refresh scan age.
+
+The caller serializes polling, planning and motion dispatch through the freshness
+gate. Any changed revision vetoes the old trajectory. A replacement requires a
+fresh snapshot, a traversable route, previous setpoint expiry, and a pose near
+the new start with speed within the join tolerance. A blocked or unknown route
+produces no replacement. Replanning uses the existing A* and does not run in the
+motion tick. The test fixture scripts LiDAR returns and uses the point-mass model
+for braking and tracking. Stopping distance, motion between samples, sensor
+coverage and transport timing require separate evidence.
