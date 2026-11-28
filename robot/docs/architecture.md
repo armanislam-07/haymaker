@@ -31,3 +31,26 @@ The initial position outer loop uses `v_cmd = clamp_norm(v_ref + Kp * (p_ref - p
 The control tick owns setpoint decisions and mission transitions. Planning and sensor processing publish bounded immutable snapshots. Every new trajectory is revalidated against current health and map revision before adoption. Navigation consumes validated obstacle observations. Inspection workers consume separately queued immutable scan data. Diagnostics use bounded event buffers. Worker overload can drop inspection data and diagnostics with counters. It cannot delay a control tick.
 
 A blocked corridor, stale LiDAR, invalid pose, battery threshold, link fault or overrun revokes permission to advance. Hold requires healthy state estimation and a verified stopping envelope. Return requires an independently validated route and sufficient reserve. A safe landing or autopilot failsafe is selected according to capability and conditions. Manual override supersedes autonomy. Physical stop and fallback behavior remains **BLOCKED** pending measured capabilities and integration evidence.
+
+## Milestone 2 simulator
+
+The `robot_sim` library runs on an explicitly stepped monotonic clock. The
+point-mass model has a flat ground plane at ENU z = 0 and yaw-only attitude.
+Given velocity error `e = v_target - v`, the velocity increment is
+`e * min(1, dt/tau, a_max*dt/|e|)` for nonzero error. Position advances
+using the updated velocity. This bounds the free-space velocity increment by
+`a_max*dt` and prevents overshooting the target velocity. Contact clamps
+altitude and vertical velocity to zero. The modeled contact impulse is outside
+the acceleration bound. Horizontal motion on the ground is unconstrained.
+
+A setpoint must cover the entire fixed step. Without one, the simulator
+targets zero velocity and holds yaw. With one, yaw follows the shortest
+wrapped angular difference subject to a yaw-rate limit. This braking
+behavior is a simulation convention. The model omits rotor and attitude
+dynamics, wind, terrain, friction, battery depletion and actuator failures.
+
+Localization explicitly captures either truth or truth with a configured
+position bias. Biased samples report degraded health. Stale samples retain
+their capture timestamp and report invalid health, and disconnection removes
+the current sample. Capture resumes sampling. Vehicle stepping, capture and
+reads are serialized by the caller.

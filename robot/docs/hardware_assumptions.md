@@ -13,3 +13,10 @@ precision, sample frequency, timestamp accuracy, extrinsics, blind zones and dri
 Select and measure localization availability, latency, drift and accuracy near buildings,
 including GPS-denied conditions. These values determine clearance, stopping envelope,
 control deadlines and return reserve. No hardware measurements have been collected.
+
+## Milestone 2 fixture
+
+**ASSUMED for simulation.** The reference fixture uses a 100 ms step, a 0.5 s
+velocity response time constant, 2 m/s² maximum commanded acceleration,
+3 m/s maximum commanded speed, and 1 rad/s maximum yaw rate. Battery is
+reported as full for the lifetime of the simulation. No random inputs are used.
