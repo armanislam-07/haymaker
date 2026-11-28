@@ -20,3 +20,8 @@ control deadlines and return reserve. No hardware measurements have been collect
 velocity response time constant, 2 m/s² maximum commanded acceleration,
 3 m/s maximum commanded speed, and 1 rad/s maximum yaw rate. Battery is
 reported as full for the lifetime of the simulation. No random inputs are used.
+
+**ASSUMED for Milestone 4 simulation.** The closed-loop test runs at 20 ms,
+uses a 0.12 s vehicle response constant, and tracks references limited to
+0.8 m/s, 1 m/s² and 3 m/s³. The 0.025 m and 0.025 m/s arrival tolerances are
+fixture acceptance criteria.

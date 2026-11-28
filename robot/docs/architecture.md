@@ -88,3 +88,34 @@ grows with the number of blocked cells and the area of the clearance
 neighborhood. Runtime deadlines, sensor-driven map updates and continuous
 trajectory validation are future work. This planner establishes discrete
 route feasibility for the configured map and clearance.
+
+## Milestone 4 trajectory and motion control
+
+The trajectory generator validates the grid path and map revision, then uses
+straight, cardinal cell-center segments at the map altitude. Each segment of
+length L in metres uses the quintic time law above. Its duration T in seconds
+is at least the greatest of `1.875 L/v_max`,
+`sqrt(10 L/(sqrt(3) a_max))` and `cbrt(60 L/j_max)`, from the derivative extrema.
+Velocity and acceleration are continuous through a corner and equal zero
+there. Jerk is bounded on each segment and can change discontinuously at a
+join. A constant wrapped ENU heading is passed as the yaw target.
+
+The controller combines velocity feedforward and position feedback, caps
+command speed, and limits the change from the previously accepted command
+by the configured acceleration times the tick interval. Tracking checks
+bound position and velocity residuals and estimated altitude. The position
+error ceiling is additionally capped at one quarter cell width so an estimate
+within that radius stays inside the nominal corridor of adjacent traversable
+squares. Configured map inflation must account for vehicle footprint and pose
+uncertainty. The corridor check samples estimates at ticks. It provides no
+bound on actual inter-tick travel or stopping distance.
+
+Starting a trajectory requires an estimate near its first point with speed
+below the arrival threshold. A moving join outside those tolerances is
+infeasible. Arrival requires elapsed trajectory time and both position and
+speed tolerances. A missed tick, invalid input, map revision mismatch,
+tracking fault or command failure stops dispatch. Outstanding commands expire
+according to their TTL and this milestone supplies no independent fallback.
+The controller requires serialized calls and exclusive ownership of its
+flight setpoint sequence. Hardware-specific timing, yaw response and recovery
+remain unvalidated.
