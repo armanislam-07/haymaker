@@ -54,3 +54,37 @@ position bias. Biased samples report degraded health. Stale samples retain
 their capture timestamp and report invalid health, and disconnection removes
 the current sample. Capture resumes sampling. Vehicle stepping, capture and
 reads are serialized by the caller.
+
+## Milestone 3 occupancy grid and A*
+
+The grid is a row-major map of free, occupied and unknown square cells at one
+configured inspection altitude. Column increases east and row increases north.
+For cell `(c,r)`, the ENU center is
+`(west + (c+0.5)*resolution, south + (r+0.5)*resolution, altitude)` in metres.
+The initial geofence is a grid-aligned rectangle with inclusive lower and
+exclusive upper indices. Plan requests use cell indices. The path can be mapped
+to ENU centers using the same snapshot. Arbitrary endpoints, polygon fences
+and vertical clearance validation are future capabilities.
+
+The snapshot excludes unknown and occupied cells. For positive clearance,
+it also excludes any free cell whose whole square touches or lies within the
+clearance of the fence boundary or of an occupied or unknown square. For
+index offsets dx and dy, square separation is
+`resolution * hypot(max(0, |dx|-1), max(0, |dy|-1))`. Zero clearance uses
+the original occupancy and fence mask. The square test is conservative and
+can rule out routes a continuous planner might find.
+
+A* uses cardinal neighbors, a unit step cost and a Manhattan heuristic in
+cell steps. This heuristic is consistent because one move changes its value
+by at most one. Convert final cost to metres by multiplying the step count by
+resolution. The queue breaks ties deterministically. The planner distinguishes
+bad starts, bad goals and unreachable destinations. Path validation checks
+revision, cell traversal, cardinal adjacency and cost. Callers assign a fresh
+revision when geometry, clearance, fence or occupancy changes and explicitly
+plan again against the new immutable snapshot.
+
+The implementation caps snapshots at one million cells. Inflation work
+grows with the number of blocked cells and the area of the clearance
+neighborhood. Runtime deadlines, sensor-driven map updates and continuous
+trajectory validation are future work. This planner establishes discrete
+route feasibility for the configured map and clearance.
