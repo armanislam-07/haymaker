@@ -10,6 +10,25 @@ set(ROBOT_GOOGLETEST_ARCHIVE
     "https://codeload.github.com/google/googletest/tar.gz/refs/tags/v1.17.0"
     CACHE STRING "GoogleTest archive URL or verified local archive")
 
+function(robot_enable_checks target)
+    if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+        target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Werror)
+    endif()
+    if(ROBOT_SANITIZERS)
+        if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+            message(FATAL_ERROR "ROBOT_SANITIZERS requires Clang")
+        endif()
+        target_compile_options(${target} PRIVATE
+            -fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer)
+        target_link_options(${target} PUBLIC -fsanitize=address,undefined)
+    endif()
+endfunction()
+
+add_library(robot_core STATIC src/core/mission_manager.cpp)
+target_include_directories(robot_core PUBLIC include)
+target_compile_features(robot_core PUBLIC cxx_std_17)
+robot_enable_checks(robot_core)
+
 include(CTest)
 if(BUILD_TESTING)
     include(FetchContent)
@@ -24,17 +43,15 @@ if(BUILD_TESTING)
 
     add_executable(robot_smoke_tests tests/smoke_test.cpp)
     target_link_libraries(robot_smoke_tests PRIVATE GTest::gtest_main)
-    if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
-        target_compile_options(robot_smoke_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
-    endif()
-    if(ROBOT_SANITIZERS)
-        if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
-            message(FATAL_ERROR "ROBOT_SANITIZERS requires Clang")
-        endif()
-        target_compile_options(robot_smoke_tests PRIVATE
-            -fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer)
-        target_link_options(robot_smoke_tests PRIVATE -fsanitize=address,undefined)
-    endif()
+    robot_enable_checks(robot_smoke_tests)
+
+    add_executable(robot_mission_tests
+        tests/mission_manager_test.cpp
+        tests/mission_integration_test.cpp
+        tests/mock_flight_control_test.cpp)
+    target_link_libraries(robot_mission_tests PRIVATE robot_core GTest::gtest_main)
+    robot_enable_checks(robot_mission_tests)
     include(GoogleTest)
     gtest_discover_tests(robot_smoke_tests PROPERTIES LABELS "smoke" TIMEOUT 10)
+    gtest_discover_tests(robot_mission_tests PROPERTIES LABELS "mission" TIMEOUT 10)
 endif()
